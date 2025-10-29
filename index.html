@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrida Eleitoral - Pernambuco 2026</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            width: 600px;
+            height: 600px;
+            position: relative;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+        }
+
+        /* Canvas de Fundo */
+        #bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Container Principal */
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .logo {
+            width: 140px;
+            height: auto;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .title {
+            font-size: 22px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: rgba(255,255,255,0.85);
+            font-weight: 500;
+        }
+
+        /* Pista de Corrida */
+        .race-track {
+            flex: 1;
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            align-items: stretch;
+            padding: 10px 20px;
+            position: relative;
+        }
+
+        /* Linha de Chegada */
+        .finish-line {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 40px;
+            background: repeating-linear-gradient(
+                90deg,
+                #ffffff 0px,
+                #ffffff 15px,
+                #000000 15px,
+                #000000 30px
+            );
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .finish-label {
+            background: #f83d03;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Pista Individual */
+        .lane {
+            flex: 1;
+            position: relative;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 50px 15px 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        .lane::before {
+            content: '';
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: calc(100% - 70px);
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255,255,255,0.3) 0px,
+                rgba(255,255,255,0.3) 15px,
+                transparent 15px,
+                transparent 30px
+            );
+        }
+
+        /* Corredor */
+        .runner {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            transition: top 2.5s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            z-index: 5;
+            top: calc(100% - 80px);
+        }
+
+        .runner.joao {
+            background: linear-gradient(135deg, #f83d03 0%, #ff6b3d 100%);
+        }
+
+        .runner.raquel {
+            background: linear-gradient(135deg, #024796 0%, #0367c5 100%);
+        }
+
+        .runner.racing {
+            animation: bounce 0.3s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        /* Informações do Candidato */
+        .candidate-info {
+            text-align: center;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .candidate-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 6px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .percentage {
+            font-size: 34px;
+            font-weight: 900;
+            margin-bottom: 4px;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+        }
+
+        .joao .percentage {
+            color: #f83d03;
+        }
+
+        .raquel .percentage {
+            color: #024796;
+        }
+
+        .party {
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+        }
+
+        /* Botão de Ação */
+        .action-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            background: linear-gradient(135deg, #f83d03 0%, #ff4d1a 100%);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(248, 61, 3, 0.4);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .action-btn:hover {
+            transform: translateX(-50%) translateY(-3px);
+            box-shadow: 0 8px 25px rgba(248, 61, 3, 0.6);
+        }
+
+        .action-btn:active {
+            transform: translateX(-50%) translateY(-1px);
+        }
+
+        .action-btn.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Info Box */
+        .info-box {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            z-index: 20;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-box.visible {
+            opacity: 1;
+        }
+
+        .info-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #024796;
+            margin-bottom: 6px;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .info-source {
+            font-size: 10px;
+            color: #666;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        /* Confetes */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f83d03;
+            opacity: 0;
+            z-index: 15;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(600px) rotate(360deg);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    
+    <div class="container">
+        <div class="header">
+            <img src="https://jamildo.com/media/uploads/brancologojamildo_6xe6mA0.png" 
+                 alt="Jamildo" 
+                 class="logo"
+                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%2240%22%3E%3Ctext x=%2270%22 y=%2225%22 font-size=%2220%22 fill=%22white%22 text-anchor=%22middle%22%3EJAMILDO%3C/text%3E%3C/svg%3E'">
+            <h1 class="title">🏃 Corrida pelo Governo de PE</h1>
+            <p class="subtitle">Datafolha • Outubro 2024</p>
+        </div>
+
+        <div class="race-track">
+            <div class="finish-line">
+                <span class="finish-label">🏁 Chegada</span>
+            </div>
+
+            <div class="lane joao">
+                <div class="runner joao" id="runner-joao">🏃</div>
+                <div class="candidate-info">
+                    <div class="candidate-name">João Campos</div>
+                    <div class="percentage" id="perc-joao">0%</div>
+                    <div class="party">PSB</div>
+                </div>
+            </div>
+
+            <div class="lane raquel">
+                <div class="runner raquel" id="runner-raquel">🏃</div>
+                <div class="candidate-info">
+                    <div class="candidate-name">Raquel Lyra</div>
+                    <div class="percentage" id="perc-raquel">0%</div>
+                    <div class="party">PSD</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box" id="info-box">
+            <div class="info-title">⚡ Diferença de 22 pontos</div>
+            <div class="info-text">João Campos lidera com ampla vantagem na corrida pelo Palácio do Campo das Princesas</div>
+            <div class="info-source">Pesquisa: 21 a 23/out • 1.022 entrevistados</div>
+        </div>
+
+        <button class="action-btn" id="start-btn" onclick="startRace()">
+            🚀 Iniciar Corrida
+        </button>
+    </div>
+
+    <script>
+        // Canvas de Fundo - Estrelas Animadas
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 600;
+        canvas.height = 600;
+
+        const stars = [];
+        for (let i = 0; i < 50; i++) {
+            stars.push({
+                x: Math.random() * 600,
+                y: Math.random() * 600,
+                radius: Math.random() * 2,
+                speed: Math.random() * 0.5 + 0.2,
+                opacity: Math.random()
+            });
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, 600, 600);
+            
+            stars.forEach(star => {
+                star.opacity += star.speed * 0.02;
+                if (star.opacity > 1 || star.opacity < 0) {
+                    star.speed *= -1;
+                }
+                
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(star.opacity)})`;
+                ctx.fill();
+            });
+            
+            requestAnimationFrame(animateStars);
+        }
+
+        animateStars();
+
+        // Função Principal da Corrida
+        function startRace() {
+            const runnerJoao = document.getElementById('runner-joao');
+            const runnerRaquel = document.getElementById('runner-raquel');
+            const startBtn = document.getElementById('start-btn');
+            const infoBox = document.getElementById('info-box');
+
+            // Esconde o botão
+            startBtn.classList.add('hidden');
+
+            // Adiciona classe de corrida
+            runnerJoao.classList.add('racing');
+            runnerRaquel.classList.add('racing');
+
+            // Calcula posições (inversamente proporcional - quanto maior o %, mais perto do topo)
+            // 52% = mais próximo do topo, 30% = mais longe
+            const joaoPosition = 100 - 52; // 48% de distância do topo
+            const raquelPosition = 100 - 30; // 70% de distância do topo
+
+            // Move os corredores
+            setTimeout(() => {
+                runnerJoao.style.top = `${joaoPosition}%`;
+                runnerRaquel.style.top = `${raquelPosition}%`;
+            }, 100);
+
+            // Anima os números após 1 segundo
+            setTimeout(() => {
+                animateValue('perc-joao', 0, 52, 1500);
+                animateValue('perc-raquel', 0, 30, 1500);
+            }, 1000);
+
+            // Lança confetes
+            setTimeout(() => {
+                launchConfetti();
+            }, 1800);
+
+            // Mostra info box e remove animação de corrida
+            setTimeout(() => {
+                runnerJoao.classList.remove('racing');
+                runnerRaquel.classList.remove('racing');
+                infoBox.classList.add('visible');
+            }, 2500);
+        }
+
+        // Anima números
+        function animateValue(id, start, end, duration) {
+            const element = document.getElementById(id);
+            const range = end - start;
+            const startTime = performance.now();
+
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const value = start + (range * progress);
+                element.textContent = Math.round(value) + '%';
+
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        // Confetes
+        function launchConfetti() {
+            const colors = ['#f83d03', '#ff6b3d', '#024796', '#ffd700', '#ffffff'];
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 600 + 'px';
+                    confetti.style.top = '-10px';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animation = `confetti-fall ${2 + Math.random() * 2}s linear forwards`;
+                    document.body.appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 50);
+            }
+        }
+    </script>
+</body>
+</html>
